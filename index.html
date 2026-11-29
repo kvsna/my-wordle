@@ -94,7 +94,7 @@
   }
 
   .key {
-    padding: 14px 7px;
+    padding: 14px 5px;
     min-width: 0;
     flex: 1;
     font-size: 14px;
@@ -106,6 +106,14 @@
     font-weight: bold;
     cursor: pointer;
     text-transform: uppercase;
+  }
+
+  /* Make ENTER and DELETE smaller */
+  .key.enter-key,
+  .key.delete-key {
+    flex: 1.4;
+    font-size: 11px;
+    padding: 14px 3px;
   }
 
   .key.correct { background: #538d4e; }
@@ -176,6 +184,19 @@
     margin-top: 20px;
     font-size: 19px;
   }
+
+  .final-question {
+    text-align: center;
+    margin-top: 40px;
+    padding: 20px 0;
+  }
+
+  .final-question h2 {
+    font-size: 22px;
+    font-weight: normal;
+    letter-spacing: 1px;
+    color: white;
+  }
 </style>
 </head>
 
@@ -215,6 +236,10 @@
     <h2>HAVEN</h2>
     <p class="puzzle-number">Puzzle 4</p>
     <p>A place of safety or refuge; a place offering shelter or protection.</p>
+  </div>
+
+  <div class="final-question">
+    <h2>soo i have a question...</h2>
   </div>
 
 </div>
@@ -302,6 +327,14 @@ function buildKeyboard() {
     for (const ch of keys) {
       const button = document.createElement("button");
       button.className = "key";
+
+      if (ch === "ENTER") {
+        button.classList.add("enter-key");
+      }
+
+      if (ch === "DELETE") {
+        button.classList.add("delete-key");
+      }
 
       if (ch !== "DELETE" && ch !== "ENTER") {
         button.id = "key-" + ch;

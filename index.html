@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle</title>
+
+<style>
+  body {
+    font-family: sans-serif;
+    background: #121213;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 2rem;
+    letter-spacing: 2px;
+  }
+
+  #round {
+    color: #aaa;
+    font-size: 14px;
+  }
+
+  #message {
+    height: 35px;
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  #board {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 6px;
+    margin: 15px 0 25px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(5, 55px);
+    gap: 6px;
+  }
+
+  .tile {
+    width: 55px;
+    height: 55px;
+    border: 2px solid #3a3a3c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+
+  .tile.filled {
+    border-color: #565758;
+  }
+
+  .correct {
+    background: #538d4e;
+    border-color: #538d4e;
+  }
+
+  .present {
+    background: #b59f3b;
+    border-color: #b59f3b;
+  }
+
+  .absent {
+    background: #3a3a3c;
+    border-color: #3a3a3c;
+  }
+
+  #keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+  }
+
+  .krow {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .key {
+    padding: 14px 7px;
+    min-width: 0;
+    flex: 1;
+    font-size: 14px;
+    touch-action: manipulation;
+    background: #818384;
+    border: none;
+    border-radius: 4px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .key.correct { background: #538d4e; }
+  .key.present { background: #b59f3b; }
+  .key.absent { background: #3a3a3c; }
+
+  .key:active {
+    opacity: 0.7;
+  }
+
+  #nextButton {
+    display: none;
+    margin-top: 15px;
+    padding: 12px 25px;
+    background: #538d4e;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  #finalReveal {
+    display: none;
+    width: 100%;
+    max-width: 450px;
+    margin: 30px auto;
+    text-align: left;
+  }
+
+  .final-word {
+    margin-bottom: 30px;
+  }
+
+  .final-word h2 {
+    font-size: 26px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .final-word p {
+    font-size: 16px;
+    color: #d7dadc;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+
+  .final-word .puzzle-number {
+    color: #aaa;
+    font-size: 13px;
+    margin: 0;
+  }
+
+  #yesButton {
+    background: #538d4e;
+    color: white;
+    padding: 14px 30px;
+    border: none;
+    border-radius: 6px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  #yesMessage {
+    margin-top: 20px;
+    font-size: 19px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>WORDLE</h1>
+
+<div id="round">Puzzle 1 of 4</div>
+<div id="message"></div>
+
+<div id="board"></div>
+<div id="keyboard"></div>
+
+<button id="nextButton">Continue →</button>
+
+<div id="finalReveal">
+
+  <div class="final-word">
+    <h2>ELATE</h2>
+    <p class="puzzle-number">Puzzle 1</p>
+    <p>To make someone very happy or joyful.</p>
+  </div>
+
+  <div class="final-word">
+    <h2>BLISS</h2>
+    <p class="puzzle-number">Puzzle 2</p>
+    <p>Perfect happiness; supreme joy or complete contentment.</p>
+  </div>
+
+  <div class="final-word">
+    <h2>IDEAL</h2>
+    <p class="puzzle-number">Puzzle 3</p>
+    <p>Satisfying one's conception of what is perfect; most suitable or desirable.</p>
+  </div>
+
+  <div class="final-word">
+    <h2>HAVEN</h2>
+    <p class="puzzle-number">Puzzle 4</p>
+    <p>A place of safety or refuge; a place offering shelter or protection.</p>
+  </div>
+
+</div>
+
+<script>
+
+const ANSWERS = [
+  "elate",
+  "bliss",
+  "ideal",
+  "haven"
+];
+
+const VALID = new Set([
+  ...ANSWERS,
+  "apple", "about", "above", "after", "again",
+  "alone", "angel", "beach", "begin", "black",
+  "brave", "bring", "brown", "candy", "cause",
+  "chair", "charm", "chase", "clean", "clear",
+  "close", "cloud", "crane", "dance", "dream",
+  "drink", "earth", "enjoy", "every", "faith",
+  "false", "flame", "flash", "flirt", "focus",
+  "found", "fresh", "front", "ghost", "glory",
+  "grace", "green", "happy", "heart", "honey",
+  "house", "human", "light", "laugh", "learn",
+  "lemon", "lucky", "magic", "maybe", "music",
+  "night", "ocean", "peace", "phone", "place",
+  "plant", "point", "proud", "quiet", "quite",
+  "reach", "right", "river", "round", "share",
+  "shine", "sleep", "smile", "sound", "space",
+  "speak", "spend", "spice", "spoil", "sport",
+  "stand", "start", "stone", "story", "sweet",
+  "table", "thank", "their", "there", "thing",
+  "think", "three", "trust", "truth", "water",
+  "white", "whole", "world", "write", "young"
+]);
+
+const ROWS = 6;
+const COLS = 5;
+
+let round = 0;
+let row = 0;
+let col = 0;
+let guess = [];
+let roundLocked = false;
+
+const board = document.getElementById("board");
+const message = document.getElementById("message");
+const keyboard = document.getElementById("keyboard");
+const roundLabel = document.getElementById("round");
+const nextButton = document.getElementById("nextButton");
+const finalReveal = document.getElementById("finalReveal");
+
+function buildBoard() {
+  board.innerHTML = "";
+
+  for (let r = 0; r < ROWS; r++) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "row";
+
+    for (let c = 0; c < COLS; c++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.id = `t-${r}-${c}`;
+      rowEl.appendChild(tile);
+    }
+
+    board.appendChild(rowEl);
+  }
+}
+
+function buildKeyboard() {
+  keyboard.innerHTML = "";
+
+  const layout = [
+    ["q","w","e","r","t","y","u","i","o","p"],
+    ["a","s","d","f","g","h","j","k","l"],
+    ["DELETE","z","x","c","v","b","n","m","ENTER"]
+  ];
+
+  layout.forEach(keys => {
+    const keyRow = document.createElement("div");
+    keyRow.className = "krow";
+
+    for (const ch of keys) {
+      const button = document.createElement("button");
+      button.className = "key";
+
+      if (ch !== "DELETE" && ch !== "ENTER") {
+        button.id = "key-" + ch;
+      }
+
+      button.textContent = ch === "DELETE" ? "⌫" :
+                           ch === "ENTER" ? "ENTER" : ch;
+
+      button.onclick = () => {
+        handleKey(
+          ch === "DELETE" ? "Backspace" :
+          ch === "ENTER" ? "Enter" : ch
+        );
+      };
+
+      keyRow.appendChild(button);
+    }
+
+    keyboard.appendChild(keyRow);
+  });
+}
+
+function setTile(r, c, letter) {
+  const tile = document.getElementById(`t-${r}-${c}`);
+  tile.textContent = letter;
+  tile.classList.toggle("filled", !!letter);
+}
+
+function show(msg) {
+  message.textContent = msg;
+}
+
+document.addEventListener("keydown", e => {
+  handleKey(e.key);
+});
+
+function handleKey(key) {
+  if (roundLocked) return;
+
+  if (key === "Enter") {
+    submit();
+    return;
+  }
+
+  if (key === "Backspace") {
+    if (col > 0) {
+      col--;
+      guess.pop();
+      setTile(row, col, "");
+    }
+    return;
+  }
+
+  if (/^[a-zA-Z]$/.test(key) && col < COLS) {
+    const letter = key.toLowerCase();
+
+    guess.push(letter);
+    setTile(row, col, letter);
+    col++;
+  }
+}
+
+function submit() {
+  if (col < COLS) {
+    show("Not enough letters");
+    return;
+  }
+
+  const word = guess.join("");
+  const answer = ANSWERS[round];
+
+  if (!VALID.has(word)) {
+    show("Not in word list");
+    return;
+  }
+
+  show("");
+
+  const result = scoreGuess(word, answer);
+
+  result.forEach((state, i) => {
+    document
+      .getElementById(`t-${row}-${i}`)
+      .classList.add(state);
+
+    colorKey(word[i], state);
+  });
+
+  if (word === answer) {
+    roundLocked = true;
+    show("Excellent! You got it! 🎉");
+    finishRound();
+    return;
+  }
+
+  row++;
+  col = 0;
+  guess = [];
+
+  if (row === ROWS) {
+    roundLocked = true;
+    show(`The word was ${answer.toUpperCase()}`);
+    finishRound();
+  }
+}
+
+function scoreGuess(guessWord, target) {
+  const result = Array(COLS).fill("absent");
+  const remaining = {};
+
+  for (let i = 0; i < COLS; i++) {
+    if (guessWord[i] === target[i]) {
+      result[i] = "correct";
+    } else {
+      remaining[target[i]] =
+        (remaining[target[i]] || 0) + 1;
+    }
+  }
+
+  for (let i = 0; i < COLS; i++) {
+    if (result[i] === "correct") continue;
+
+    const letter = guessWord[i];
+
+    if (remaining[letter] > 0) {
+      result[i] = "present";
+      remaining[letter]--;
+    }
+  }
+
+  return result;
+}
+
+function colorKey(letter, state) {
+  const key = document.getElementById("key-" + letter);
+
+  if (state === "correct") {
+    key.classList.add("correct");
+  } else if (state === "present") {
+    key.classList.add("present");
+  } else {
+    key.classList.add("absent");
+  }
+}
+
+function finishRound() {
+  nextButton.style.display = "block";
+
+  if (round === ANSWERS.length - 1) {
+    nextButton.textContent = "See Words →";
+  } else {
+    nextButton.textContent = "Next Word →";
+  }
+}
+
+nextButton.onclick = () => {
+
+  // If she has completed the final puzzle
+  if (round === ANSWERS.length - 1) {
+    board.style.display = "none";
+    keyboard.style.display = "none";
+    nextButton.style.display = "none";
+    roundLabel.style.display = "none";
+    message.style.display = "none";
+
+    finalReveal.style.display = "block";
+    return;
+  }
+
+  // Otherwise, move to the next Wordle puzzle
+  round++;
+  row = 0;
+  col = 0;
+  guess = [];
+  roundLocked = false;
+
+  nextButton.style.display = "none";
+  message.textContent = "";
+
+  roundLabel.textContent =
+    `Puzzle ${round + 1} of ${ANSWERS.length}`;
+
+  document.querySelectorAll(".key").forEach(key => {
+    key.classList.remove("correct", "present", "absent");
+  });
+
+  buildBoard();
+};
+
+function showFinalReveal() {
+  finalReveal.style.display = "block";
+}
+
+buildBoard();
+buildKeyboard();
+</script>
+
+</body>
+</html>
